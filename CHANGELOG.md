@@ -9,17 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.44](https://github.com/OxideAV/oxideav-core/compare/v0.1.43...v0.1.44) - 2026-12-13
 
-### Other
+### Documentation
 
-- link PacketFlags to its public definition
-- state the arithmetic composite formula as the specification gives it
-- :primitive_subregions; GaplessInfo::keep_range / rescaled
-- DisplayMatrix::then, display-aspect conversions; merge fast path + stream_params bench
-- Vector scene: filter-effect nodes, shapes with markers / non-scaling stroke / paint order
-- :ConicGradient: conic (sweep) gradient paint
-- Video stream geometry + gapless trim record on CodecParameters
-- SharedBytes + SharedPacket: cheaply clonable shared-buffer packet payloads
-- ChannelPosition wide / top-side / top-centre / bottom / LFE2 + immersive ChannelLayout names (5.1.2 … 9.1.6)
+- Fixed the README link to `PacketFlags`.
+- Clarified how `CompositeOperator::Arithmetic` combines input channels
+  and clamps the result to `[0, 1]`.
 
 ### Added
 
