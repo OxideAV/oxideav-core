@@ -7,7 +7,7 @@ pure-Rust media framework:
 
 * **`Packet`** — one compressed chunk belonging to one stream, with
   timestamps. Chainable `with_*` builders cover every
-  [`PacketFlags`](crate::packet::PacketFlags) field
+  [`PacketFlags`](src/packet.rs) field
   (`with_keyframe` / `with_header` / `with_corrupt` / `with_discard` /
   `with_unit_boundary`, plus a bulk `with_flags`) and the
   stream-index / time-base / pts / dts / duration setters used by
