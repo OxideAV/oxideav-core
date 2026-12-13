@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.44](https://github.com/OxideAV/oxideav-core/compare/v0.1.43...v0.1.44) - 2026-12-13
+
+### Documentation
+
+- Fixed the README link to `PacketFlags`.
+- Clarified how `CompositeOperator::Arithmetic` combines input channels
+  and clamps the result to `[0, 1]`.
+
 ### Added
 
 - `FilterEffect::primitive_subregions(bounds)` — the concrete
