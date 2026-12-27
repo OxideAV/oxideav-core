@@ -84,6 +84,19 @@ pub trait Decoder: Send {
     /// [`flush`](Self::flush). Callers that do not care skip it
     /// ([`Frame::is_stream_params`]) — the counter carries the same
     /// information.
+    ///
+    /// **Surfaces.** A decoder that can leave a picture in its own
+    /// buffer returns it as [`Frame::Surface`] instead of
+    /// [`Frame::Video`] **only** when the parameters it was built from
+    /// list that surface kind in
+    /// [`CodecParameters::accepted_surfaces`] — never otherwise, so a
+    /// caller that did not ask sees no new frame kind. Everything else
+    /// about the stream is unchanged by the choice: the same frames in
+    /// the same order with the same timestamps, described by the same
+    /// [`output_params`](Self::output_params), and a surface reads back
+    /// ([`SurfaceFrame::to_video_frame`](crate::SurfaceFrame::to_video_frame))
+    /// as the bytes the `Video` frame would have had. See
+    /// [`crate::surface`].
     fn receive_frame(&mut self) -> Result<Frame>;
 
     /// Pull the next decoded frame as an arena-backed [`arena::sync::Frame`].
@@ -123,6 +136,7 @@ pub trait Decoder: Send {
         }
         match frame {
             Frame::Video(v) => video_frame_to_arena_sync_frame(&v),
+            Frame::Surface(s) => video_frame_to_arena_sync_frame(&s.to_video_frame()?),
             Frame::Audio(_) => Err(Error::unsupported(
                 "receive_arena_frame: audio frames not yet supported by default impl",
             )),

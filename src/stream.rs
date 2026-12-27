@@ -9,6 +9,7 @@ use crate::limits::DecoderLimits;
 use crate::options::CodecOptions;
 use crate::rational::Rational;
 use crate::signal::{ColorRange, ColorSignal};
+use crate::surface::SurfaceKind;
 use crate::time::TimeBase;
 
 /// A stable identifier for a codec. Codec crates register a `CodecId` so the
@@ -540,6 +541,28 @@ pub struct CodecParameters {
     ///
     /// Not compared by [`matches_core`](Self::matches_core).
     pub gapless: GaplessInfo,
+
+    /// Video, decoder construction: the kinds of surface the consumer
+    /// of the decoded frames can take, in order of preference. Empty —
+    /// the default — means "frames in memory only", and a decoder built
+    /// from these parameters then never returns a
+    /// [`Frame::Surface`](crate::Frame::Surface). See [`crate::surface`].
+    ///
+    /// Set by the **consumer** that builds the decoder (like
+    /// [`limits`](Self::limits) and [`device_index`](Self::device_index),
+    /// it is a request to the decoder, not a fact about the stream): a
+    /// player that can present a hardware buffer directly lists the
+    /// kinds it binds. A decoder that can hand out one of the listed
+    /// kinds may return its pictures as surfaces of that kind; a
+    /// decoder that knows none of them ignores the list. Either way the
+    /// consumer must keep accepting
+    /// [`Frame::Video`](crate::Frame::Video).
+    ///
+    /// Never set by demuxers, never part of what a decoder answers in
+    /// [`Decoder::output_params`](crate::Decoder::output_params), kept
+    /// by [`merge_output_params`](Self::merge_output_params) and not
+    /// compared by [`matches_core`](Self::matches_core).
+    pub accepted_surfaces: Vec<SurfaceKind>,
 }
 
 impl CodecParameters {
@@ -571,6 +594,7 @@ impl CodecParameters {
             blobs: Vec::new(),
             geometry: VideoGeometry::new(),
             gapless: GaplessInfo::new(),
+            accepted_surfaces: Vec::new(),
         }
     }
 
@@ -619,6 +643,7 @@ impl CodecParameters {
             blobs: Vec::new(),
             geometry: VideoGeometry::new(),
             gapless: GaplessInfo::new(),
+            accepted_surfaces: Vec::new(),
         }
     }
 
@@ -650,6 +675,7 @@ impl CodecParameters {
             blobs: Vec::new(),
             geometry: VideoGeometry::new(),
             gapless: GaplessInfo::new(),
+            accepted_surfaces: Vec::new(),
         }
     }
 
@@ -680,6 +706,7 @@ impl CodecParameters {
             blobs: Vec::new(),
             geometry: VideoGeometry::new(),
             gapless: GaplessInfo::new(),
+            accepted_surfaces: Vec::new(),
         }
     }
 
@@ -742,7 +769,7 @@ impl CodecParameters {
     /// | `layers` | the decoder's list replaces when non-empty |
     /// | `geometry` | field-wise: the decoder's specified parts over the container's ([`VideoGeometry::or`]) |
     /// | `gapless` | field-wise: the decoder's specified parts over the container's ([`GaplessInfo::or`]) |
-    /// | `codec_id`, `media_type`, `extradata`, `bit_rate`, `tag`, `language`, `blobs`, `options`, `limits`, `device_index` | kept |
+    /// | `codec_id`, `media_type`, `extradata`, `bit_rate`, `tag`, `language`, `blobs`, `options`, `limits`, `device_index`, `accepted_surfaces` | kept |
     ///
     /// Returns `true` when any field of `self` changed — the signal a
     /// consumer uses to reconfigure (converter, renderer, muxer).
@@ -852,6 +879,30 @@ impl CodecParameters {
     pub fn with_limits(mut self, limits: DecoderLimits) -> Self {
         self.limits = limits;
         self
+    }
+
+    /// Builder method: state the surface kinds the consumer of the
+    /// decoded frames takes, in order of preference (see
+    /// [`accepted_surfaces`](Self::accepted_surfaces)). Replaces the
+    /// list; an empty one asks for frames in memory only.
+    ///
+    /// ```
+    /// # use oxideav_core::{CodecId, CodecParameters, SurfaceKind};
+    /// const KIND: SurfaceKind = SurfaceKind::new("cv-pixel-buffer");
+    /// let p = CodecParameters::video(CodecId::new("h264"));
+    /// assert!(!p.accepts_surface(KIND)); // nobody asked
+    /// let p = p.with_accepted_surfaces([KIND]);
+    /// assert!(p.accepts_surface(KIND));
+    /// ```
+    pub fn with_accepted_surfaces(mut self, kinds: impl IntoIterator<Item = SurfaceKind>) -> Self {
+        self.accepted_surfaces = kinds.into_iter().collect();
+        self
+    }
+
+    /// Whether the consumer asked for surfaces of `kind` — the check a
+    /// decoder makes before it hands out one.
+    pub fn accepts_surface(&self, kind: SurfaceKind) -> bool {
+        self.accepted_surfaces.contains(&kind)
     }
 
     /// Bind subsequent decoder/encoder construction to a specific device.

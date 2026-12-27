@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Surface frames** — `Frame::Surface(SurfaceFrame)`: a decoded
+  picture left in the decoder's own buffer, as an opaque
+  reference-counted handle with a kind tag and a read-back to
+  `VideoFrame`. New module `surface` (`SurfaceKind`, `SurfaceBuffer`,
+  `SurfaceFrame`); no platform code and no new dependency.
+  - Opt-in only: `CodecParameters::accepted_surfaces` (empty by
+    default; `with_accepted_surfaces`, `accepts_surface`) lists the
+    kinds the consumer building a decoder takes. A decoder never
+    returns a surface of a kind that is not listed, so existing callers
+    see no new frame kind.
+  - `Frame::into_video_frame()` / `Frame::to_video_frame()` — the
+    picture of a frame as a `VideoFrame` whichever kind it is (`Video`
+    moved / lent without a copy, `Surface` read back, `Ok(None)` for
+    non-pictures); `Frame::is_surface()`.
+  - `Decoder::receive_arena_frame`'s default reads a surface back.
+  - Nothing is added to `VideoFrame`, `Packet` or any per-frame path;
+    `Frame` keeps its size and its `Send` / `Sync` / unwind markers.
+
 ## [0.1.44](https://github.com/OxideAV/oxideav-core/compare/v0.1.43...v0.1.44) - 2026-12-13
 
 ### Documentation

@@ -23,7 +23,9 @@ pure-Rust media framework:
   provided methods bridging to the `Packet` ones, so it flows through
   components that only know `Packet`; overriding both ends of a hop
   removes the copy.
-* **`Frame`** — one uncompressed audio / video / subtitle chunk.
+* **`Frame`** — one uncompressed audio / video / subtitle chunk (or,
+  for a consumer that asked, a picture left in the decoder's buffer —
+  see [Surfaces](#surfaces-pictures-left-in-the-decoders-buffer)).
   `VideoFrame` can carry typed in-band side-channels alongside its
   pixel planes: a palette for palette-indexed (`Pal8`) content
   (`palette()` / `set_palette` / `take_palette`) with an optional
@@ -287,6 +289,38 @@ orientation. `merge_output_params` folds a decoder's answer in
 field-wise (`VideoGeometry::or`), so a mid-stream change rides the
 existing `Frame::StreamParams` event; the framework itself never
 crops, scales or rotates samples.
+
+## Surfaces: pictures left in the decoder's buffer
+
+A hardware decoder's pictures already sit in memory a display can
+usually read. `Frame::Surface(SurfaceFrame)` lets a decoder hand on that
+buffer instead of copying it into a `VideoFrame`. Core only names the
+mechanism — module `surface` has no platform code:
+
+| item | role |
+|---|---|
+| `SurfaceKind` | the name of a kind of handle (`SurfaceKind::new("cv-pixel-buffer")`); equal names are the same kind, so a consumer can ask for one without linking the crate that produces it |
+| `SurfaceBuffer` | trait the creator (a hardware bridge) implements: `kind()`, `raw_handle()` (borrowed platform handle), `read_back()` (the picture as a `VideoFrame`), `pinned_bytes()`, `as_any()`; `Send + Sync`, releases the platform buffer in its `Drop` |
+| `SurfaceFrame` | `pts` + an `Arc` of the buffer: cheap to clone, released exactly once when the last clone goes; `to_video_frame()`, `kind()`, `raw_handle()`, `downcast_ref::<B>()` |
+| `CodecParameters::accepted_surfaces` | the kinds the consumer building a decoder takes, in order of preference (`with_accepted_surfaces`, `accepts_surface`); **empty by default** |
+
+Rules:
+
+* **Opt-in.** A decoder returns `Frame::Surface` only for a kind listed
+  in the parameters it was built from. Nobody who did not ask ever sees
+  one, so code that matches on `Frame` and skips unknown kinds loses no
+  picture. A decoder that knows none of the listed kinds returns
+  `Frame::Video` as before; the asker must keep accepting both.
+* **One call for "the bytes of this picture".**
+  `Frame::into_video_frame()` (and the borrowing `to_video_frame()`)
+  answer for both kinds: a `Video` frame is moved / lent without a copy,
+  a `Surface` is read back, anything else is `Ok(None)`.
+* **Nothing per frame.** Size, pixel format and colour stay on the
+  stream (`Decoder::output_params`, `Frame::StreamParams`); they describe
+  the picture a surface reads back as, which is the picture the decoder
+  would have returned as `Frame::Video`.
+* **A held surface pins a decoder buffer.** Keep queues of surfaces
+  short and bounded, and count them (`pinned_bytes()`).
 
 ## Gapless audio
 

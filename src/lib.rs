@@ -56,6 +56,7 @@ pub mod registry;
 pub mod signal;
 pub mod stream;
 pub mod subtitle;
+pub mod surface;
 pub mod time;
 pub mod vector;
 
@@ -100,6 +101,7 @@ pub use stream::{
     ProbeFn, StreamInfo,
 };
 pub use subtitle::{CuePosition, Segment, SubtitleCue, SubtitleStyle, TextAlign};
+pub use surface::{SurfaceBuffer, SurfaceFrame, SurfaceKind};
 pub use time::{Rounding, TimeBase, Timestamp, rescale, rescale_checked, rescale_rnd};
 pub use vector::{
     AspectAlign, ConicGradient, DashPattern, FillRule, FilterEffect, FilterNode, FilterPrimitive,

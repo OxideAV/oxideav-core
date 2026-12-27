@@ -4,12 +4,15 @@ use crate::blob::{BlobKind, MetadataBlob, decode_blobs, encode_blobs};
 use crate::layer::LayerIdentity;
 use crate::signal::ColorSignal;
 use crate::subtitle::SubtitleCue;
+use crate::surface::SurfaceFrame;
 use crate::vector::VectorFrame;
 
 /// A decoded chunk of uncompressed data: either audio samples, a video
-/// picture, (for subtitle streams) a single styled cue, a vector frame —
-/// or the in-band [`StreamParams`](Self::StreamParams) event announcing
-/// a mid-stream change of the output shape.
+/// picture (in memory, or — only for a consumer that asked — left in
+/// the decoder's own buffer as a [`Surface`](Self::Surface)), (for
+/// subtitle streams) a single styled cue, a vector frame — or the
+/// in-band [`StreamParams`](Self::StreamParams) event announcing a
+/// mid-stream change of the output shape.
 ///
 /// Marked `#[non_exhaustive]` — consumers that match on variants must
 /// include a wildcard arm. This lets the crate add new frame kinds (data
@@ -76,6 +79,27 @@ pub enum Frame {
     /// Boxed so the variant does not grow `Frame` (a [`CodecParameters`](crate::CodecParameters)
     /// is larger than every media variant).
     StreamParams(Box<crate::CodecParameters>),
+    /// One video picture left in the decoder's own buffer instead of
+    /// being copied into memory: an opaque, reference-counted handle
+    /// plus a timestamp. See [`crate::surface`].
+    ///
+    /// **Only a consumer that asked ever receives this variant.** A
+    /// decoder returns it solely for a kind listed in
+    /// [`CodecParameters::accepted_surfaces`](crate::CodecParameters::accepted_surfaces)
+    /// of the parameters it was built from, and that list is empty by
+    /// default — code that matches on `Frame` and skips the kinds it
+    /// does not know never has a picture go missing this way. Whoever
+    /// may hold one and needs bytes calls
+    /// [`into_video_frame`](Self::into_video_frame) /
+    /// [`to_video_frame`](Self::to_video_frame), which answer for both
+    /// picture kinds.
+    ///
+    /// Like every frame it carries no size or format: the stream's
+    /// parameters ([`Decoder::output_params`](crate::Decoder::output_params))
+    /// describe the picture it reads back as. Holding one keeps a
+    /// decoder buffer from being reused — keep queues of them short and
+    /// bounded.
+    Surface(SurfaceFrame),
 }
 
 impl Frame {
@@ -88,6 +112,7 @@ impl Frame {
             Self::Subtitle(s) => Some(s.start_us),
             Self::Vector(v) => v.pts,
             Self::StreamParams(_) => None,
+            Self::Surface(s) => s.pts,
         }
     }
 
@@ -106,6 +131,42 @@ impl Frame {
     /// vector content.
     pub fn is_stream_params(&self) -> bool {
         matches!(self, Self::StreamParams(_))
+    }
+
+    /// `true` for a [`Surface`](Self::Surface) — a picture still in the
+    /// decoder's buffer.
+    pub fn is_surface(&self) -> bool {
+        matches!(self, Self::Surface(_))
+    }
+
+    /// The picture of this frame as a [`VideoFrame`], **whichever kind
+    /// of picture frame it is**: a [`Video`](Self::Video) frame is
+    /// moved out as it is (no copy), a [`Surface`](Self::Surface) is
+    /// read back into memory (one copy of the picture; an error when
+    /// the read-back fails). `Ok(None)` for every frame that is not a
+    /// picture (audio, subtitle, vector, a stream-parameters event).
+    ///
+    /// This is the one call for code that needs the bytes of a picture
+    /// and may be handed either kind — instead of matching on
+    /// `Frame::Video` alone, which would pass over a surface.
+    pub fn into_video_frame(self) -> crate::Result<Option<VideoFrame>> {
+        match self {
+            Self::Video(v) => Ok(Some(v)),
+            Self::Surface(s) => s.to_video_frame().map(Some),
+            _ => Ok(None),
+        }
+    }
+
+    /// By-reference form of [`into_video_frame`](Self::into_video_frame):
+    /// a [`Video`](Self::Video) frame is lent (`Cow::Borrowed`, no
+    /// copy), a [`Surface`](Self::Surface) is read back into an owned
+    /// frame. `Ok(None)` for every frame that is not a picture.
+    pub fn to_video_frame(&self) -> crate::Result<Option<std::borrow::Cow<'_, VideoFrame>>> {
+        match self {
+            Self::Video(v) => Ok(Some(std::borrow::Cow::Borrowed(v))),
+            Self::Surface(s) => s.to_video_frame().map(|v| Some(std::borrow::Cow::Owned(v))),
+            _ => Ok(None),
+        }
     }
 }
 
