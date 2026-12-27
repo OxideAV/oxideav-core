@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/OxideAV/oxideav-core/compare/v0.1.44...v0.2.0) - 2026-12-27
+
+### Other
+
+- Surface frames: a decoded picture may stay in the decoder's buffer
+
 ### Added
 
 - **Surface frames** — `Frame::Surface(SurfaceFrame)`: a decoded
