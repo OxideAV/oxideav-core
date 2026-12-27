@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/OxideAV/oxideav-core/compare/v0.1.45...v0.3.0) - 2026-12-27
+
+The crate continues on the 0.3 line from here; 0.2.0 is yanked and
+there is no further 0.1.x release. The contents are those of 0.1.45
+(below): nothing in the API changed between the two.
+
 ## [0.1.45](https://github.com/OxideAV/oxideav-core/compare/v0.1.44...v0.1.45) - 2026-12-27
 
 ### Other
