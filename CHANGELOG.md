@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1](https://github.com/OxideAV/oxideav-core/compare/v0.3.0...v0.3.1) - 2027-01-02
+
+### Added
+
+- match media language tags across ISO 639 code forms
+
+### Other
+
+- Continue on the 0.3 line: version 0.3.0
+- Release as 0.1.45, not 0.3.0
+
 ## [0.3.0](https://github.com/OxideAV/oxideav-core/compare/v0.1.45...v0.3.0) - 2026-12-27
 
 The crate continues on the 0.3 line from here; 0.2.0 is yanked and
