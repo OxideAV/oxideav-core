@@ -45,6 +45,7 @@ pub mod format;
 pub mod frame;
 pub mod gapless;
 pub mod geometry;
+pub mod language;
 pub mod layer;
 pub mod limits;
 pub mod metadata;
